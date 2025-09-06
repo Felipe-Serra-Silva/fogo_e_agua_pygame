@@ -4,7 +4,44 @@ from constantes import *
 from classes import *
 from utils import *
 
-def fase3(screen, score_agua, score_fogo):
+
+# COESÃO - APS4 - Funções pequenas e específicas
+def _handle_input(event, player_fogo, player_agua):     #MOVIMENTA PLAYERS
+    if event.type == pygame.KEYDOWN:
+        # fogo
+        if event.key == pygame.K_LEFT:   player_fogo.speedx -= SPEED_X
+        elif event.key == pygame.K_RIGHT:player_fogo.speedx += SPEED_X
+        elif event.key == pygame.K_UP:   player_fogo.jump()
+        # água
+        if event.key == pygame.K_a:      player_agua.speedx -= SPEED_X
+        elif event.key == pygame.K_d:    player_agua.speedx += SPEED_X
+        elif event.key == pygame.K_w:    player_agua.jump()
+
+    if event.type == pygame.KEYUP:
+        # fogo
+        if event.key == pygame.K_LEFT:   player_fogo.speedx += SPEED_X
+        elif event.key == pygame.K_RIGHT:player_fogo.speedx -= SPEED_X
+        # água
+        elif event.key == pygame.K_a:    player_agua.speedx += SPEED_X
+        elif event.key == pygame.K_d:    player_agua.speedx -= SPEED_X
+
+
+def _reset_players(pf, pa, row=15):     #REINICIA PLAYERS NA FASE
+    for p in (pf, pa):
+        p.rect.x = TILE_SIZE
+        p.rect.bottom = row * TILE_SIZE
+        p.alive = 'alive'
+        p.speedx = 0
+        p.speedy = 0
+
+
+def _next_phase_reached(pf, pa, proxima):       #VERIFICA SE A PRÓXIMA FASE FOI ALCANÇADA
+    # “travinha” igual você já fazia (parados) + fase alvo nos dois
+    return (pf.fase == proxima and pa.fase == proxima and
+            pf.speedx == 0 and pa.speedy == 0)
+
+
+def fase3(screen, score_agua, score_fogo):      #FASE 3
 # Variável para o ajuste de velocidade
     clock = pygame.time.Clock()
 
@@ -64,8 +101,8 @@ def fase3(screen, score_agua, score_fogo):
 
 
     # Cria Sprite do jogador
-    player_fogo = Player_Fogo(assets[PLAYER_IMG_FOGO],assets[PLAYER_IMG_FOGO_RUN],assets[PLAYER_IMG_FOGO_RUN_ESQ], 12, 2, blocks,agua,veneno,porta_fogo,blocos_inimigo_verde,diamante_fogo,score_fogo, '3')
-    player_agua = Player_Agua(assets[PLAYER_IMG_AGUA],assets[PLAYER_IMG_AGUA_RUN],assets[PLAYER_IMG_AGUA_RUN_ESQ], 12, 2, blocks,fogo,veneno,porta_agua,blocos_inimigo_verde,diamante_agua,score_agua, '3')
+    player_fogo = Player_Fogo(assets[PLAYER_IMG_FOGO],assets[PLAYER_IMG_FOGO_RUN],assets[PLAYER_IMG_FOGO_RUN_ESQ], blocks,agua,veneno,porta_fogo,blocos_inimigo_verde,diamante_fogo,score_fogo, '3')
+    player_agua = Player_Agua(assets[PLAYER_IMG_AGUA],assets[PLAYER_IMG_AGUA_RUN],assets[PLAYER_IMG_AGUA_RUN_ESQ], blocks,fogo,veneno,porta_agua,blocos_inimigo_verde,diamante_agua,score_agua, '3')
     # Cria tiles de acordo com o mapa
     for row in range(len(MAP3)):
         for column in range(len(MAP3[row])):
@@ -123,64 +160,24 @@ def fase3(screen, score_agua, score_fogo):
 
         # Processa os eventos (mouse, teclado, botão, etc).
         for event in pygame.event.get():
-
-            # Verifica se foi fechado.
             if event.type == pygame.QUIT:
                 state = DONE
-
-            if event.type == pygame.KEYDOWN:
-                # Dependendo da tecla, altera o estado do jogador fogo:
-                if event.key == pygame.K_LEFT:
-                    player_fogo.speedx -= SPEED_X
-            
-                elif event.key == pygame.K_RIGHT:
-                    player_fogo.speedx += SPEED_X
-                    
-                elif event.key == pygame.K_UP:
-                    player_fogo.jump()
-                
-                # Dependendo da tecla, altera o estado do jogador agua:
-                if event.key == pygame.K_a:
-                    player_agua.speedx -= SPEED_X
-            
-                elif event.key == pygame.K_d:
-                    player_agua.speedx += SPEED_X
-                    
-                elif event.key == pygame.K_w:
-                    player_agua.jump()
-
-            # Verifica se soltou alguma tecla -- jogoador fogo:
-            if event.type == pygame.KEYUP and player_fogo.speedx != 0:
-                # Dependendo da tecla, altera o estado do jogador.
-                if event.key == pygame.K_LEFT:
-                    player_fogo.speedx += SPEED_X
-        
-                elif event.key == pygame.K_RIGHT:
-                    player_fogo.speedx -= SPEED_X
-            
-            # Verifica se soltou alguma tecla -- jogoador agua:
-            if event.type == pygame.KEYUP and player_agua.speedx != 0:
-                # Dependendo da tecla, altera o estado do jogador.
-                if event.key == pygame.K_a:
-                    player_agua.speedx += SPEED_X
-        
-                elif event.key == pygame.K_d:
-                    player_agua.speedx -= SPEED_X
+            _handle_input(event, player_fogo, player_agua)
                     
         # Depois de processar os eventos.
         # Atualiza a acao de cada sprite. O grupo chama o método update() de cada Sprite dentre dele.
         all_sprites.update()
 
         #Verifica se passou para a próxima fase:
-        if player_fogo.fase == '4' and player_agua.fase == '4' and  player_fogo.speedx == 0 and player_agua.speedy == 0:
+        if _next_phase_reached(player_fogo, player_agua, '4'):
             time.sleep(0.5)
-            if vitoria(screen,player_agua.score_agua,player_fogo.score_fogo):
+            if vitoria(screen, player_agua.score, player_fogo.score):
                 state = INIT
                 player_fogo.alive = 'alive'
-                player_fogo.speedy = 0 
+                player_fogo.speedy = 0
                 player_fogo.speedx = 0
-                player_agua.score_agua = 0
-                player_fogo.score_fogo = 0
+                player_agua.score = 0
+                player_fogo.score = 0
                 break
             
             else:
@@ -197,25 +194,10 @@ def fase3(screen, score_agua, score_fogo):
             time.sleep(0.5)
             if restart:
                 #Reincia PLAYER_FOGO:
-                player_fogo.rect.x = TILE_SIZE
-                player_fogo.rect.bottom = 15 * TILE_SIZE
-                player_fogo.alive = 'alive'
+                _reset_players(player_fogo, player_agua)
                 pygame.mixer.music.load('assets/som/Menu_inicial.mp3')
-                pygame.mixer.music.set_volume (2.0)
-                pygame.mixer.music.play (-1)
-                player_fogo.speedx = 0
-                player_fogo.speedy = 0
-                state = HOME3
-
-                #Reincia PLAYER_AGUA:
-                player_agua.rect.x = TILE_SIZE
-                player_agua.rect.bottom = 15 * TILE_SIZE
-                player_agua.alive = 'alive'
-                pygame.mixer.music.load('assets/som/Menu_inicial.mp3')
-                pygame.mixer.music.set_volume (2.0)
-                pygame.mixer.music.play (-1)
-                player_agua.speedx = 0
-                player_agua.speedy = 0
+                pygame.mixer.music.set_volume(2.0)
+                pygame.mixer.music.play(-1)
                 state = HOME3
              
             else:
@@ -231,26 +213,11 @@ def fase3(screen, score_agua, score_fogo):
             restart = game_over(screen)
             time.sleep(0.5)
             if restart:
-                #Reincia PLAYER_FOGO:
-                player_fogo.rect.x = TILE_SIZE
-                player_fogo.rect.bottom = 15 * TILE_SIZE
-                player_fogo.alive = 'alive'
+                #Reincia PLAYERS:
+                _reset_players(player_fogo, player_agua)
                 pygame.mixer.music.load('assets/som/Menu_inicial.mp3')
-                pygame.mixer.music.set_volume (2.0)
-                pygame.mixer.music.play (-1)
-                player_fogo.speedx = 0
-                player_fogo.speedy = 0
-                state = HOME3
-
-                #Reincia PLAYER_AGUA:
-                player_agua.rect.x = TILE_SIZE
-                player_agua.rect.bottom = 15 * TILE_SIZE
-                player_agua.alive = 'alive'
-                pygame.mixer.music.load('assets/som/Menu_inicial.mp3')
-                pygame.mixer.music.set_volume (2.0)
-                pygame.mixer.music.play (-1)
-                player_agua.speedx = 0
-                player_agua.speedy = 0
+                pygame.mixer.music.set_volume(2.0)
+                pygame.mixer.music.play(-1)
                 state = HOME3
              
             else:
@@ -259,8 +226,7 @@ def fase3(screen, score_agua, score_fogo):
                 player_agua.speedy = 0
 
         # Atualize a pontuação
-        scoreboard.set_score(player_agua.score_agua, player_fogo.score_fogo)
-        scoreboard.update_score(0, 0)
+        scoreboard.set_score(player_agua.score, player_fogo.score)      # refatoração APS4: unificado em self.score
 
         # A cada loop, redesenha o fundo e os sprites
         screen.fill(BLACK)
@@ -271,4 +237,4 @@ def fase3(screen, score_agua, score_fogo):
 
         # Depois de desenhar tudo, inverte o display.
         pygame.display.flip()
-    return state, [player_agua.score_agua, player_fogo.score_fogo]
+    return state, [player_agua.score, player_fogo.score]
